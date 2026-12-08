@@ -78,6 +78,7 @@ group {
 }
 
 routing {
+
     # 1. 系统网络与本地基础 DNS 进程无条件直连，防止死循环
     pname(NetworkManager, systemd-resolved, dnsmasq) -> direct(must)
     dip(224.0.0.0/3, 'ff00::/8') -> direct(must)
