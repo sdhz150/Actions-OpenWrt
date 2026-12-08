@@ -140,17 +140,17 @@ jobs:
             exit 1
           }
           # 克隆各核心功能插件
-          git_clone_retry https://github.com/sbwml/v2ray-geodata.git master package/v2ray-geodata
-          git_clone_retry https://github.com/sbwml/luci-app-mosdns.git v5 package/mosdns
+          # git_clone_retry https://github.com/sbwml/v2ray-geodata.git master package/v2ray-geodata
+          # git_clone_retry https://github.com/sbwml/luci-app-mosdns.git v5 package/mosdns
           git clone https://github.com/daeuniverse/openwrt-packages package/dae-packages
           git clone --recurse-submodules https://github.com/daeuniverse/dae package/dae-packages/dae/src
           git clone --recurse-submodules https://github.com/daeuniverse/honk package/dae-packages/honk/src
 
           # 移除冲突的官方包
-          if [ -d "feeds/packages/net/v2ray-geodata" ]; then
-            rm -rf feeds/packages/net/v2ray-geodata
-            echo "🔧 已删除官方Feeds冲突的v2ray-geodata包"
-          fi
+          #if [ -d "feeds/packages/net/v2ray-geodata" ]; then
+            #rm -rf feeds/packages/net/v2ray-geodata
+            #echo "🔧 已删除官方Feeds冲突的v2ray-geodata包"
+          #fi
 
       # 步骤10：安装所有OpenWrt Feeds软件包（官方）
       - name: 安装所有OpenWrt Feeds软件包
