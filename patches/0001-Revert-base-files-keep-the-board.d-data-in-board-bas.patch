@@ -1,0 +1,153 @@
+From 8004286c6ae3e8f622ae90736bd975ce81a4c90e Mon Sep 17 00:00:00 2001
+From: sdhz150 <yanghui27004@gmail.com>
+Date: Tue, 8 Dec 2026 13:09:56 +0800
+Subject: [PATCH] Revert-base-files-keep-the-board.d-data-in-board-bas
+
+---
+ package/base-files/Makefile                   |  1 -
+ package/base-files/files/bin/board_detect     | 49 +++++--------------
+ package/base-files/files/bin/config_generate  |  7 +--
+ .../files/lib/preinit/82_config_generate      | 13 ++---
+ package/base-files/files/sbin/sysupgrade      |  1 -
+ 5 files changed, 18 insertions(+), 53 deletions(-)
+
+diff --git a/package/base-files/Makefile b/package/base-files/Makefile
+index 19451a6a7e..c78e704a0f 100644
+--- a/package/base-files/Makefile
++++ b/package/base-files/Makefile
+@@ -233,7 +233,6 @@ else
+ 	mkdir -p $(1)/tmp/lock
+ endif
+ 	$(LN) /tmp/resolv.conf /tmp/TZ /tmp/localtime $(1)/etc/
+-	$(LN) /tmp/sysinfo/board.json $(1)/etc/board.json
+ 
+ 	chmod 0600 $(1)/etc/shadow
+ 	chmod 1777 $(1)/tmp
+diff --git a/package/base-files/files/bin/board_detect b/package/base-files/files/bin/board_detect
+index a3ed5bdd64..c4910cb47c 100755
+--- a/package/base-files/files/bin/board_detect
++++ b/package/base-files/files/bin/board_detect
+@@ -1,47 +1,22 @@
+ #!/bin/sh
+ 
+-BASE_CFG=/etc/board-base.json
+-RUNTIME_CFG=/tmp/sysinfo/board.json
+-LINK_CFG=/etc/board.json
+-PREINIT_CFG=/tmp/board.json
+-
+-FORCE=
+-[ "$1" = "-f" ] && {
+-	FORCE=1
+-	shift
+-}
+-
+ REAL_CFG=$1
+ 
+-[ -n "$REAL_CFG" ] || REAL_CFG=$BASE_CFG
++[ -n "$REAL_CFG" ] || REAL_CFG=/etc/board.json
+ 
+-if [ -d "/etc/board.d/" ] && { [ -n "$FORCE" ] || [ ! -s "$REAL_CFG" ]; }; then
++if [ -d "/etc/board.d/" ] && [ ! -s "$REAL_CFG" ]; then
+ 	# Use temp file to prevent incomplete file on power-cut, CFG is used by the sourced script to read/write the file
+ 	CFG="$(dirname "$REAL_CFG")/.$(basename "$REAL_CFG").tmp"
+ 	rm -f "$CFG" || exit
+-	if [ -z "$FORCE" ] && [ "$REAL_CFG" = "$BASE_CFG" ] && [ -s "$PREINIT_CFG" ]; then
+-		mv "$PREINIT_CFG" "$CFG"
+-	else
+-		for a in $(ls /etc/board.d/*); do
+-			[ -s "$a" ] || continue
+-			(. "$a")
+-		done
+-	fi
+-
+-	if [ -s "$CFG" ]; then
+-		mv "$CFG" "$REAL_CFG" || exit
+-	else
+-		rm -f "$CFG"
+-		exit 1
+-	fi
++	for a in $(ls /etc/board.d/*); do
++		[ -s "$a" ] || continue
++		(. "$a")
++	done
+ fi
+ 
+-[ -s "$REAL_CFG" ] || exit 1
+-[ "$REAL_CFG" = "$BASE_CFG" ] || exit 0
+-
+-mkdir -p "$(dirname "$RUNTIME_CFG")"
+-cp "$BASE_CFG" "$RUNTIME_CFG.tmp" && mv "$RUNTIME_CFG.tmp" "$RUNTIME_CFG" || exit
+-
+-[ -L "$LINK_CFG" ] && exit 0
+-rm -f "$LINK_CFG"
+-ln -s "$RUNTIME_CFG" "$LINK_CFG"
++if [ -s "$CFG" ]; then
++	mv "$CFG" "$REAL_CFG" || exit
++else
++	rm -f "$CFG"
++	exit 1
++fi
+diff --git a/package/base-files/files/bin/config_generate b/package/base-files/files/bin/config_generate
+index 6dc0463a9d..1e6494befd 100755
+--- a/package/base-files/files/bin/config_generate
++++ b/package/base-files/files/bin/config_generate
+@@ -2,15 +2,10 @@
+ 
+ CFG=/etc/board.json
+ 
+-FORCE=
+-[ "$1" = "-f" ] && FORCE=-f
+-
+ . /usr/share/libubox/jshn.sh
+ . /lib/functions/ipv4.sh
+ 
+-if [ -n "$FORCE" ] || [ ! -s $CFG ]; then
+-	/bin/board_detect $FORCE || exit 1
+-fi
++[ -s $CFG ] || /bin/board_detect || exit 1
+ [ -s /etc/config/network -a -s /etc/config/system ] && exit 0
+ 
+ generate_stp() {
+diff --git a/package/base-files/files/lib/preinit/82_config_generate b/package/base-files/files/lib/preinit/82_config_generate
+index 260867699f..e40448d10f 100644
+--- a/package/base-files/files/lib/preinit/82_config_generate
++++ b/package/base-files/files/lib/preinit/82_config_generate
+@@ -1,18 +1,15 @@
+ do_config_generate() {
+-	local generate
+-
+-	[ -s /etc/board-base.json ] || {
++	[ -f /etc/board.json ] || {
+ 		# This allows /etc/board.d/* scripts to use values from the uboot environment
+ 		mkdir -p /tmp/.uci
+ 		[ -f /etc/uci-defaults/30_uboot-envtools ] && (. /etc/uci-defaults/30_uboot-envtools)
+ 
+ 		echo "- generating board file -"
+-		generate=1
+-	}
++		/bin/board_detect /tmp/board.json
++		mv /tmp/board.json /etc/board.json
+ 
+-	/bin/board_detect
+-
+-	[ -n "$generate" ] && /bin/config_generate > /dev/null
++		/bin/config_generate > /dev/null
++	}
+ }
+ 
+ boot_hook_add preinit_main do_config_generate
+diff --git a/package/base-files/files/sbin/sysupgrade b/package/base-files/files/sbin/sysupgrade
+index 8d75152c4b..cc2216ca5f 100755
+--- a/package/base-files/files/sbin/sysupgrade
++++ b/package/base-files/files/sbin/sysupgrade
+@@ -227,7 +227,6 @@ build_list_of_backup_overlay_files() {
+ 	( cd /overlay/upper/; find .$SAVE_OVERLAY_PATH \( -type f -o -type l \) $find_filter | sed \
+ 		-e 's,^\.,,' \
+ 		-e '\,^/etc/board.json$,d' \
+-		-e '\,^/etc/board-base.json$,d' \
+ 		-e '\,^/etc/luci-uploads/\.placeholder,d' \
+ 		-e '\,/[^/]*-opkg$,d' \
+ 		-e '\,/[^/]*\.apk-new$,d' \
+-- 
+2.52.1
+
