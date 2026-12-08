@@ -83,7 +83,7 @@ routing {
     pname(NetworkManager, systemd-resolved, dnsmasq) -> direct(must)
     dip(224.0.0.0/3, 'ff00::/8') -> direct(must)
     # Disable h3 because it usually consumes too much cpu/mem resources.
-  l4proto(udp) && dport(443) -> block
+    l4proto(udp) && dport(443) -> block
 
     # 2. 放行 mosdns 进程进入下方规则匹配
     #pname(mosdns) -> must_rules
