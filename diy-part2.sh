@@ -85,12 +85,11 @@ if [[ "$CACHE_TRADEMARK" = "dae" ]]; then
 fi
 # --------------honk----------------
 
-if ls $GITHUB_WORKSPACE/patches/0001-Revert-base-files-keep-the-board.d-data-in-board-bas.patch 1> /dev/null 2>&1; then
-	git apply --quiet $GITHUB_WORKSPACE/patches/0001-Revert-base-files-keep-the-board.d-data-in-board-bas.patch
-	git apply --quiet $GITHUB_WORKSPACE/patches/0002-Revert-base-files-move-config_generate-to-preinit.patch
-    echo "✅ 已成功添加  0001-Revert-base-files-keep-the-board.d-data-in-board-bas.patch补丁"
+if ls $GITHUB_WORKSPACE/patches/99-usb8152-wan.patch 1> /dev/null 2>&1; then
+	git apply --quiet $GITHUB_WORKSPACE/patches/99-usb8152-wan.patch
+    echo "✅ 已成功添加  99-usb8152-wan.patch补丁"
 else
-    echo "⚠️ 警告：在 $GITHUB_WORKSPACE/patches/ 下未找到 0001-Revert-base-files-keep-the-board.d-data-in-board-bas.patch 补丁文件！"
+    echo "⚠️ 警告：在 $GITHUB_WORKSPACE/patches/ 下未找到 99-usb8152-wan 补丁文件！"
 fi
 
 if [[ $CACHE_TRADEMARK != *"AC2100-helloworld"* ]]; then
