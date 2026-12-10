@@ -1,16 +1,64 @@
-From 6d2886249dfa2ed167a5008ac017c14e8628d07c Mon Sep 17 00:00:00 2001
+From 6c3b6a5f7d2f84a6fd3346961f9c492c55281aa2 Mon Sep 17 00:00:00 2001
 From: OpenWrt Builder <builder@localhost>
-Date: Thu, 10 Dec 2026 15:32:10 +0800
-Subject: [PATCH] base-files: add USB NIC WAN/WAN6 and ensure wan firewall zone
+Date: Fri, 11 Dec 2026 01:54:27 +0800
+Subject: [PATCH] base-files: USB8152 wan config + hardened persistent
+ port-status map
 
 ---
+ .../etc/uci-defaults/98-usb8152-boardjson-wan | 39 +++++++++++
  .../files/etc/uci-defaults/99-usb8152-wan     | 67 +++++++++++++++++++
- 1 file changed, 67 insertions(+)
+ 2 files changed, 106 insertions(+)
+ create mode 100644 package/base-files/files/etc/uci-defaults/98-usb8152-boardjson-wan
  create mode 100644 package/base-files/files/etc/uci-defaults/99-usb8152-wan
 
+diff --git a/package/base-files/files/etc/uci-defaults/98-usb8152-boardjson-wan b/package/base-files/files/etc/uci-defaults/98-usb8152-boardjson-wan
+new file mode 100644
+index 0000000..00698d0
+--- /dev/null
++++ b/package/base-files/files/etc/uci-defaults/98-usb8152-boardjson-wan
+@@ -0,0 +1,39 @@
++#!/bin/sh
++# Keep LuCI "Port Status" eth1 card in sync with the runtime board.json.
++# /etc/board.json -> /tmp/sysinfo/board.json is rebuilt on every boot by
++# board_detect with lan=eth0 only, so the wan card disappears after reboot.
++# Only patches the display map: never touches /etc/config/network, wan/wan6
++# or firewall. USB check must stay identical to 99-usb8152-wan, otherwise
++# config and port map would disagree. exit 1 = stay resident.
++. /usr/share/libubox/jshn.sh
++
++BJ=/etc/board.json
++[ -f "$BJ" ] || exit 1
++[ -d /sys/class/net/eth1 ] || exit 1
++
++# Same ruler as 99: only a USB-attached netdev qualifies, never an
++# onboard second port. Non-USB -> keep script, write nothing.
++dev_path="$(readlink -f /sys/class/net/eth1/device 2>/dev/null)"
++case "$dev_path" in
++	*/usb*) ;;
++	*) exit 1 ;;
++esac
++
++json_load_file "$BJ" || exit 1
++json_select network || exit 1
++json_is_a wan object && exit 1
++
++json_add_object wan
++json_add_string device "eth1"
++json_add_string protocol "dhcp"
++json_close_object
++json_select ..
++
++# Write through the symlink, never replace /etc/board.json itself:
++# mv onto the link would turn it into a plain file and detach it from
++# the tmpfs target that board_detect regenerates on every boot.
++REAL="$(readlink -f "$BJ")" || exit 1
++TMP="${REAL}.tmp.$$"
++json_dump > "$TMP" || { rm -f "$TMP"; exit 1; }
++mv -f "$TMP" "$REAL" || { rm -f "$TMP"; exit 1; }
++exit 1
 diff --git a/package/base-files/files/etc/uci-defaults/99-usb8152-wan b/package/base-files/files/etc/uci-defaults/99-usb8152-wan
 new file mode 100644
-index 0000000..1cdf0e9
+index 0000000..1819938
 --- /dev/null
 +++ b/package/base-files/files/etc/uci-defaults/99-usb8152-wan
 @@ -0,0 +1,67 @@
