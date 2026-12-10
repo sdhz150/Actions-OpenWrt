@@ -1,0 +1,83 @@
+From 6d2886249dfa2ed167a5008ac017c14e8628d07c Mon Sep 17 00:00:00 2001
+From: OpenWrt Builder <builder@localhost>
+Date: Thu, 10 Dec 2026 15:32:10 +0800
+Subject: [PATCH] base-files: add USB NIC WAN/WAN6 and ensure wan firewall zone
+
+---
+ .../files/etc/uci-defaults/99-usb8152-wan     | 67 +++++++++++++++++++
+ 1 file changed, 67 insertions(+)
+ create mode 100644 package/base-files/files/etc/uci-defaults/99-usb8152-wan
+
+diff --git a/package/base-files/files/etc/uci-defaults/99-usb8152-wan b/package/base-files/files/etc/uci-defaults/99-usb8152-wan
+new file mode 100644
+index 0000000..1cdf0e9
+--- /dev/null
++++ b/package/base-files/files/etc/uci-defaults/99-usb8152-wan
+@@ -0,0 +1,67 @@
++#!/bin/sh
++# Add wan/wan6 for a USB-attached eth1 after kmodloader via uci-defaults.
++# Also make sure the wan firewall zone covers both (best-effort).
++#
++# exit 1 -> keep for a later boot (no USB NIC / not USB / batch failed)
++# exit 0 -> uci_apply_defaults removes it (WAN already handled)
++
++[ -d /sys/class/net/eth1 ] || exit 1
++
++# Config first: any existing WAN or any layout already using eth1 wins,
++# regardless of whether eth1 happens to be USB or onboard.
++uci -q get network.wan >/dev/null && exit 0
++uci -q get network.wan6 >/dev/null && exit 0
++if uci -q show network | grep -Eq '(^|[[:space:].=])'\''?eth1'\''?([[:space:].=]|$)'; then
++	exit 0
++fi
++
++# Only a USB-attached netdev qualifies, never an onboard second port.
++dev_path="$(readlink -f /sys/class/net/eth1/device 2>/dev/null)"
++case "$dev_path" in
++	*/usb*) ;;
++	*) exit 1 ;;
++esac
++
++uci -q batch <<'UCI'
++set network.wan='interface'
++set network.wan.device='eth1'
++set network.wan.proto='dhcp'
++set network.wan6='interface'
++set network.wan6.device='@wan'
++set network.wan6.proto='dhcpv6'
++UCI
++[ $? -eq 0 ] || exit 1
++
++uci commit network || exit 1
++
++# Best-effort firewall gap fill. Default images already declare
++#   list network 'wan' / list network 'wan6'
++# in the wan zone, so this is normally a no-op. Older configs may use a
++# scalar 'option network "wan wan6"', where add_list fails -> fall back.
++idx=0
++while uci -q get firewall.@zone[$idx] >/dev/null; do
++	[ "$(uci -q get firewall.@zone[$idx].name)" = "wan" ] || {
++		idx=$((idx + 1))
++		continue
++	}
++	nets="$(uci -q get firewall.@zone[$idx].network 2>/dev/null)"
++	missing=
++	for n in wan wan6; do
++		case " $nets " in *" $n "*) ;; *) missing="$missing $n" ;; esac
++	done
++	if [ -n "$missing" ]; then
++		ok=1
++		for n in $missing; do
++			uci -q add_list firewall.@zone[$idx].network="$n" || ok=0
++		done
++		if [ "$ok" != 1 ]; then
++			val="${nets}${missing}"
++			val="${val# }"
++			uci -q set firewall.@zone[$idx].network="$val"
++		fi
++		uci commit firewall
++	fi
++	break
++done
++
++exit 0
