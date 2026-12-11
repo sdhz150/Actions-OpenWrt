@@ -6,7 +6,7 @@ name: openwrt-main-dae
 on:
   repository_dispatch:
   schedule:
-    - cron: 0 22 * * *
+    - cron: 13 21 * * *
   workflow_dispatch:
     inputs:
       ssh:
