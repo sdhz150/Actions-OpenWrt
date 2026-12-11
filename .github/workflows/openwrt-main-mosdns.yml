@@ -146,9 +146,8 @@ jobs:
           if [ -d "feeds/packages/net/v2ray-geodata" ]; then
             rm -rf feeds/packages/net/v2ray-geodata
             rm -rf feeds/packages/net/v2raya
-            mv package/geodata/v2ray-geodata feeds/packages/net/
-            mv package/geodata/v2raya feeds/packages/net/
-            rm -rf package/geodata
+            rm -rf package/feeds/packages/v2ray-geodata
+            rm -rf package/feeds/packages/v2raya
             echo "🔧 已删除官方Feeds冲突的v2ray-geodata包"
           fi
 
