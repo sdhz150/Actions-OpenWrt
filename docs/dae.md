@@ -102,6 +102,7 @@ routing {
     # 5. 国内 IP 与国内域名直连
     dip(geoip:private, geoip:cn) -> direct
     domain(geosite:cn) -> direct
+    pname(curl, wget, uclient-fetch) -> proxy(must)
 
     # DSCP rule (match DSCP; is useful for BT bypass)
     dscp(0x4) -> direct
