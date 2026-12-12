@@ -85,12 +85,12 @@ if [[ "$CACHE_TRADEMARK" = "dae" ]]; then
 fi
 # --------------honk----------------
 
-if ls $GITHUB_WORKSPACE/patches/99-usb8152-wan.patch 1> /dev/null 2>&1; then
-	git apply --quiet $GITHUB_WORKSPACE/patches/99-usb8152-wan.patch
-    echo "✅ 已成功添加  99-usb8152-wan.patch补丁"
-else
-    echo "⚠️ 警告：在 $GITHUB_WORKSPACE/patches/ 下未找到 99-usb8152-wan 补丁文件！"
-fi
+# if ls $GITHUB_WORKSPACE/patches/99-usb8152-wan.patch 1> /dev/null 2>&1; then
+	# git apply --quiet $GITHUB_WORKSPACE/patches/99-usb8152-wan.patch
+    # echo "✅ 已成功添加  99-usb8152-wan.patch补丁"
+# else
+    # echo "⚠️ 警告：在 $GITHUB_WORKSPACE/patches/ 下未找到 99-usb8152-wan 补丁文件！"
+# fi
 
 if [[ $CACHE_TRADEMARK != *"AC2100-helloworld"* ]]; then
 # 检查并批量复制所有 BBR3 补丁
@@ -125,7 +125,6 @@ fi
 
 cat >> target/linux/x86/config-6.18 <<'EOF'
 CONFIG_USB_NET_DRIVERS=y
-CONFIG_USB_USBNET=y
 CONFIG_USB_RTL8152=y
 EOF
 echo "已成功写入config-6.18配置"
