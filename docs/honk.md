@@ -1,4 +1,5 @@
 global {
+
     wan_interface: auto
     lan_interface: br-lan
     # 日志级别可选值: error, warn, info, debug, trace
@@ -20,6 +21,7 @@ global {
 # DNS 智能分流解析配置
 
 dns {
+
     # 省略 bind，只保留透明 :53，避免额外暴露无认证的递归监听器。
     ipversion_prefer: 4
     use_host: true
@@ -69,6 +71,7 @@ group {
     
 }
 routing {
+
     # 1. 系统网络与本地基础 DNS 进程无条件直连，防止死循环
     pname(dnsmasq, systemd-resolved) -> direct(must)
     dip(224.0.0.0/3, 'ff00::/8') -> direct(must)
