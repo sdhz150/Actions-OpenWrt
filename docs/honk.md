@@ -28,7 +28,7 @@ dns {
     # 自动推断直连公网路径的 /24；代理上游不会携带生成的 ECS。
     client_subnet: auto
     upstream {
-        alidns: 'https://223.5.5.5/dns-query?tls_server_name=dns.alidns.com' -> direct
+        alidns: 'https://223.5.5.5/dns-query?tls_server_name=dns.alidns.com'
         googledns: 'https://8.8.8.8/dns-query?tls_server_name=dns.google'
         
     }
