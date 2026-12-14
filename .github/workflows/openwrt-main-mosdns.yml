@@ -6,7 +6,7 @@ name: openwrt-main-mosdns
 on:
   repository_dispatch:
   schedule:
-   - cron: 13 21 * * *
+   - cron: 13 6 * * *
   workflow_dispatch:
     inputs:
       ssh:
