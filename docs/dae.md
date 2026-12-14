@@ -77,6 +77,8 @@ routing {
     # 3. 海外 DNS 上游走代理，国内上游直连
     dip(1.1.1.1, 8.8.8.8, 9.9.9.9, 149.112.112.112, 1.0.0.1) -> proxy
     domain(full:dns.google, suffix:cloudflare-dns.com, full:dns.quad9.net, suffix:opendns.com, full:one.one.one.one) -> proxy
+    #sip(192.168.2.x) && domain(geosite:google) -> proxy
+    mac('1e:cz:67:dd:44:11') && domain(geosite:google) -> proxy
     dip(223.5.5.5, 223.6.6.6, 119.29.29.29) -> direct
 
     # 4. 广告拦截
