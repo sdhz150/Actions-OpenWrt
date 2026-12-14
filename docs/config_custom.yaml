@@ -1,5 +1,5 @@
 log:
-  level: warn
+  level: info
   file: "/var/log/mosdns.log"
 
 # API 入口设置
@@ -54,18 +54,18 @@ plugins:
       upstreams:
         - addr: "https://dns.alidns.com/dns-query"
           bootstrap: 223.5.5.5
-        - addr: "tls://dns.alidns.com"
-          bootstrap: 223.5.5.5
 
   # 转发至远程服务器
   - tag: forward_remote
     type: forward
     args:
       upstreams:
-        - addr: "tls://1.1.1.1"
-          #socks5: "127.0.0.1:20170"
-        - addr: "tls://8.8.8.8"
-          #socks5: "127.0.0.1:20170"
+        - addr: "https://8.8.8.8/dns-query"
+          socks5: "127.0.0.1:20170"
+        - addr: tls://1.1.1.1
+          socks5: "127.0.0.1:20170"
+        - addr: "https://9.9.9.9/dns-query"
+          socks5: "127.0.0.1:20170"
           enable_pipeline: false
 
   # 国内解析
@@ -140,7 +140,6 @@ plugins:
       - exec: $query_is_no_local_domain
       - exec: jump has_resp_sequence
       - exec: $query_is_remote
-      #- exec: $fallback
 
   # 启动 udp 服务器。
   - tag: udp_server
