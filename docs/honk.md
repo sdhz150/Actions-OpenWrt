@@ -53,7 +53,9 @@ node {
 }
 
 # 策略组配置
+
 group {
+
     proxy {
         filter: name('node_static_a')
         policy: fixed(0)
