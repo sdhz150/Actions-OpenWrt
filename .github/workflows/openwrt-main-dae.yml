@@ -141,7 +141,7 @@ jobs:
           }
           # 克隆各核心功能插件
           git_clone_retry https://github.com/sdhz151/geodata.git main package/v2ray-geodata
-          git_clone_retry https://github.com/sbwml/luci-app-mosdns.git v5 package/mosdns
+          # git_clone_retry https://github.com/sbwml/luci-app-mosdns.git v5 package/mosdns
           git clone https://github.com/daeuniverse/openwrt-packages package/dae-packages
           git clone --recurse-submodules https://github.com/daeuniverse/dae package/dae-packages/dae/src
           git clone --recurse-submodules https://github.com/daeuniverse/honk package/dae-packages/honk/src
@@ -226,11 +226,6 @@ jobs:
           $GITHUB_WORKSPACE/$DIY_P2_SH
 
           cat >> .config << EOF
-          CONFIG_PACKAGE_luci-app-v2raya=y
-          CONFIG_PACKAGE_luci-i18n-v2raya-zh-cn=y
-          CONFIG_PACKAGE_v2raya=y
-          CONFIG_PACKAGE_kmod-nf-tproxy=y
-          
           # --- eBPF & BTF 内核底层支持 ---
           CONFIG_DEVEL=y
           CONFIG_BPF_TOOLCHAIN_HOST=y
