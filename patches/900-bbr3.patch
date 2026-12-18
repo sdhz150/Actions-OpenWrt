@@ -1,10 +1,10 @@
-From 6556537d18f9f4d0f92c5f9157f618165147a1bc Mon Sep 17 00:00:00 2001
+From c4d8aa98c39cc9aa1e197539edbd9cec08273045 Mon Sep 17 00:00:00 2001
 From: sdhz150 <xxxxxx27004@gmail.com>
-Date: Thu, 17 Dec 2026 17:12:03 +0800
-Subject: [PATCH] linux-6.18.y-bbr3
+Date: Fri, 18 Dec 2026 18:05:29 +0800
+Subject: [PATCH] bbr3
 
 ---
- include/linux/tcp.h                |    8 +-
+ include/linux/tcp.h                |    6 +-
  include/net/inet_connection_sock.h |    4 +-
  include/net/tcp.h                  |   70 +-
  include/net/tcp_ecn.h              |    6 +-
@@ -21,26 +21,19 @@ Subject: [PATCH] linux-6.18.y-bbr3
  net/ipv4/tcp_output.c              |   42 +-
  net/ipv4/tcp_rate.c                |   30 +-
  net/ipv4/tcp_timer.c               |    1 +
- 17 files changed, 1937 insertions(+), 555 deletions(-)
+ 17 files changed, 1936 insertions(+), 554 deletions(-)
 
 diff --git a/include/linux/tcp.h b/include/linux/tcp.h
-index 97bf99bb4a1d..dbb4a732f5ae 100644
+index 97bf99bb4a1d..38cf9d168e46 100644
 --- a/include/linux/tcp.h
 +++ b/include/linux/tcp.h
-@@ -232,13 +232,14 @@ struct tcp_sock {
- 	u32	prr_out;	/* Total number of pkts sent during Recovery. */
- 	u32	lost_out;	/* Lost packets			*/
- 	u32	sacked_out;	/* SACK'd packets			*/
-+	u32	recvmsg_inq : 1,/* Indicate # of bytes in queue upon recvmsg */
-+		fast_ack_mode:1;/* ack ASAP if >1 rcv_mss received? */
- 	u16	tcp_header_len;	/* Bytes of tcp header to send		*/
- 	u8	scaling_ratio;	/* see tcp_win_from_space() */
- 	u8	repair      : 1,
+@@ -238,7 +238,8 @@ struct tcp_sock {
  		tcp_usec_ts : 1, /* TSval values in usec */
  		is_sack_reneg:1,    /* in recovery from loss with SACK reneg? */
--		is_cwnd_limited:1,/* forward progress limited by snd_cwnd? */
+ 		is_cwnd_limited:1,/* forward progress limited by snd_cwnd? */
 -		recvmsg_inq : 1;/* Indicate # of bytes in queue upon recvmsg */
-+		is_cwnd_limited:1;/* forward progress limited by snd_cwnd? */
++		recvmsg_inq : 1,/* Indicate # of bytes in queue upon recvmsg */
++		fast_ack_mode:1;/* ack ASAP if >1 rcv_mss received? */
  	__cacheline_group_end(tcp_sock_read_txrx);
  
  	/* RX read-mostly hotpath cache lines */
@@ -3396,4 +3389,3 @@ index 75fa72f03844..cc9bfce275e3 100644
  
 -- 
 2.52.1
-
