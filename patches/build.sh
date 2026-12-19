@@ -18,6 +18,11 @@
 # Cargo, rustc and rustup have to be on PATH, with the toolchains pinned in
 # rust-toolchain.toml and crates/honk-ebpf/rust-toolchain.toml installed, plus
 # the prebuilt bpf-linker. The environment is prepared by the workflow.
+#
+# PATCHED: adds a rust probe + in-place `rustup target add` right before cargo
+# build, so the musl std is guaranteed on the ACTIVE toolchain that cargo actually
+# uses (fixes E0463 "can't find crate for core" when the compile-time rustc/sysroot
+# differs from the one prepared by the workflow).
 set -eu
 
 cd "${HONK_SRC:?HONK_SRC is not set}"
@@ -46,6 +51,12 @@ echo "honk: C++ compiler ${cxx}"
 
 # ---------------------------------------------------------------------------
 # 1. Compiler wrappers
+#
+# CMake injects clang style target flags into boring-sys' compile rules
+# (CMAKE_*_COMPILER_TARGET) and GCC rejects them. This is upstream's ci/zigcc
+# trick, except that the real compiler is the OpenWrt one: the toolchain
+# already targets the right triple, so those flags are simply dropped. The
+# Cortex-A53 errata options are kept, GCC understands them.
 # ---------------------------------------------------------------------------
 BIN_DIR="${HONK_SRC}/.ccwrap"
 mkdir -p "${BIN_DIR}"
@@ -73,6 +84,8 @@ for arg in "$@"; do
 ${arg}" ;;
   esac
 done
+# The kept args are intentionally re-split, as upstream does: CMake and rustc
+# pass them pre-split and none of them contain spaces here.
 # shellcheck disable=SC2086
 exec "${cc}" $(printf '%s' "${kept}" | tail -n +2)
 WRAPPER
@@ -83,7 +96,8 @@ target_lower="$(printf '%s' "${target}" | tr '-' '_')"
 target_upper="$(printf '%s' "${target}" | tr 'a-z-' 'A-Z_')"
 
 # ---------------------------------------------------------------------------
-# 2. bindgen must see the target headers, not the build host's glibc
+# 2. bindgen must see the target headers, not the build host's glibc: reuse the
+#    include search list of the OpenWrt C++ compiler
 # ---------------------------------------------------------------------------
 bindgen_args="--target=${target%%-*}-linux-musl"
 include_list="$("${cxx}" -E -x c++ -v /dev/null 2>&1 \
@@ -98,7 +112,11 @@ ${include_list}
 EOF
 
 # ---------------------------------------------------------------------------
-# 3. The embedded dashboard (native-ui)
+# 3. The embedded dashboard (native-ui). build.rs refuses to build without an
+#    absolute HONK_DOONA_DIR; ci/fetch-doona.sh downloads the doona release
+#    pinned in .github/ci/pins.env, verifies its SHA-256 and prints the
+#    extracted directory. The archive ships the built frontend, so nothing is
+#    compiled here.
 # ---------------------------------------------------------------------------
 if [ ! -f "ci/fetch-doona.sh" ]; then
   echo "honk: ci/fetch-doona.sh is missing, native-ui cannot be built" >&2
@@ -113,7 +131,13 @@ fi
 echo "honk: embedding the doona UI from ${HONK_DOONA_DIR}"
 
 # ---------------------------------------------------------------------------
-# 4. honk-core
+# 4. honk-core. The ebpf feature makes build.rs build the eBPF object with the
+#    nightly toolchain pinned in crates/honk-ebpf/rust-toolchain.toml and embed
+#    both it and the UI. Link against the OpenWrt musl from the SDK sysroot
+#    instead of the musl bundled with Rust, so the binary matches the libc of
+#    the device. crt-static is turned off as well: the OpenWrt toolchain has no
+#    static unwind library (libgcc_eh.a), so a static libstdc++ cannot be used
+#    either and everything is linked dynamically.
 # ---------------------------------------------------------------------------
 echo "honk: building honk-core"
 
@@ -160,18 +184,25 @@ if [ ! -f "${binary}" ]; then
   exit 1
 fi
 
+# The version honk's build script picked up is the release tag, not the git
+# fallback it uses when GITHUB_REF is not a tag ref. The binary cannot be
+# executed here (it is a musl binary for the target), so look for the string.
 if ! grep -aq "${tag}" "${binary}"; then
   echo "honk: ${binary} does not embed the expected version ${tag}" >&2
   exit 1
 fi
 echo "honk: ${binary} embeds version ${tag}"
 
+# native-ui embeds the asset table with its paths, so index.html must be in the
+# binary; a build without the feature (or with an empty HONK_DOONA_DIR) has no
+# such string and would silently ship without a dashboard.
 if ! grep -aq 'index.html' "${binary}"; then
   echo "honk: ${binary} does not contain the embedded doona UI" >&2
   exit 1
 fi
 echo "honk: ${binary} contains the embedded doona UI"
 
+# OpenWrt runs its own musl, so the binary has to link against exactly that
 if readelf -l "${binary}" | grep -q 'program interpreter'; then
   interpreter="$(readelf -l "${binary}" \
     | sed -n 's/.*program interpreter: *\([^]]*\)\].*/\1/p' | head -n1)"
@@ -203,4 +234,5 @@ else
   echo "honk: honk-core is statically linked"
 fi
 
+# Hand a stable path to the package Makefile
 cp "${binary}" "${HONK_SRC}/honk-core"
