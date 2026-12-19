@@ -145,9 +145,7 @@ jobs:
           git clone https://github.com/daeuniverse/openwrt-packages package/dae-packages
           git clone --recurse-submodules https://github.com/daeuniverse/dae package/dae-packages/dae/src
           git clone --recurse-submodules https://github.com/daeuniverse/honk package/dae-packages/honk/src
-          sed -i '/^profile =/a targets = ["x86_64-unknown-linux-musl"]' package/dae-packages/honk/src/rust-toolchain.toml
-          cat package/dae-packages/honk/src/rust-toolchain.toml
-
+ 
           # 移除冲突的官方包
           if [ -d "feeds/packages/net/v2ray-geodata" ]; then
             rm -rf feeds/packages/net/v2raya
