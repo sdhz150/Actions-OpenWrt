@@ -5,8 +5,8 @@ name: openwrt-main-honk
 # 工作流触发方式：手动触发(核心)+定时触发+仓库事件触发
 on:
   repository_dispatch:
-  schedule:
-    - cron: 13 9 * * *
+  #schedule:
+   # - cron: 13 9 * * *
   workflow_dispatch:
     inputs:
       ssh:
