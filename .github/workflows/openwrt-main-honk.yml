@@ -83,7 +83,7 @@ jobs:
           echo "🔧 剩余磁盘空间: $(df -h /workdir | awk 'NR==2{print $4}')"
           echo "STEP: Initialize build environment completed — $(date +%Y-%m-%d\ %H:%M:%S)"
 
-      # 步骤4：开启SSH远程调试（核心修复：解决手动连接失败，仅手动触发开启）
+      # 步骤4：开启SSH远程调试（仅手动触发时生效）
       - name: 开启SSH远程调试（仅手动触发时生效）
         uses: owenthereal/action-upterm@v2.8.1
         if: github.event.inputs.ssh == 'true'
@@ -145,7 +145,31 @@ jobs:
           git clone https://github.com/daeuniverse/openwrt-packages package/dae-packages
           git clone --recurse-submodules https://github.com/daeuniverse/dae package/dae-packages/dae/src
           git clone --recurse-submodules https://github.com/daeuniverse/honk package/dae-packages/honk/src
- 
+
+          # ===== 给 honk 根的 rust-toolchain.toml 注入 musl target（防 E0463）=====
+          honk_rt="package/dae-packages/honk/src/rust-toolchain.toml"
+          if [ -f "$honk_rt" ]; then
+            sed -i '/^profile =/a targets = ["x86_64-unknown-linux-musl"]' "$honk_rt"
+            echo "🔧 rust-toolchain.toml 已注入 musl target:"
+            cat "$honk_rt"
+          else
+            echo "⚠️ 未找到 $honk_rt，跳过注入"
+          fi
+          # ===== 注入结束 =====
+
+          # ===== 用仓库内 patches/build.sh 覆盖 honk 的 build.sh（注入 musl probe 兜底）=====
+          honk_pkg_build="package/dae-packages/honk/build.sh"
+          patched_build="${GITHUB_WORKSPACE}/patches/build.sh"
+          if [ -f "$patched_build" ]; then
+            cp -f "$patched_build" "$honk_pkg_build"
+            chmod +x "$honk_pkg_build"
+            echo "🔧 已用 patches/build.sh 覆盖 $honk_pkg_build"
+            grep -n "rust probe\|rustup target add\|cargo build --release" "$honk_pkg_build" || true
+          else
+            echo "⚠️ 未找到 $patched_build，跳过覆盖（用上游原版 build.sh）"
+          fi
+          # ===== 覆盖结束 =====
+
           # 移除冲突的官方包
           if [ -d "feeds/packages/net/v2ray-geodata" ]; then
             rm -rf feeds/packages/net/v2raya
@@ -308,8 +332,11 @@ jobs:
           cd openwrt
           export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
           export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+          export HOME="${HOME:-/home/runner}"
           export PATH="$CARGO_HOME/bin:$PATH"
           export MAKEFLAGS="-j$(nproc)"
+          # 保险：编译前对当前生效工具链再补一次 musl（防 E0463）
+          rustup target add x86_64-unknown-linux-musl || true
           echo "MAKE RUSTUP_HOME=$RUSTUP_HOME CARGO_HOME=$CARGO_HOME HOME=$HOME"
           echo "MAKE SYSROOT=$(rustc --print sysroot 2>/dev/null || true)"
           which rustc cargo rustup || true
