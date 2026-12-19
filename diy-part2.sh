@@ -100,6 +100,8 @@ if [[ "${CACHE_TRADEMARK:-}" = "honk" ]]; then
   rustc --version
   bpf-linker --version
   rustup target list --installed --toolchain "$stable"
+  echo "DIY2 RUSTUP_HOME=$RUSTUP_HOME CARGO_HOME=$CARGO_HOME HOME=$HOME"
+  echo "DIY2 SYSROOT=$(rustc +${stable} --print sysroot 2>/dev/null || true)"
 fi
 # --------------honk----------------
 

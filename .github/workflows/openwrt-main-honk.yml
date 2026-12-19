@@ -310,7 +310,9 @@ jobs:
           export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
           export PATH="$CARGO_HOME/bin:$PATH"
           export MAKEFLAGS="-j$(nproc)"
-          echo "🔧 RUSTUP_HOME=$RUSTUP_HOME | CARGO_HOME=$CARGO_HOME"
+          echo "MAKE RUSTUP_HOME=$RUSTUP_HOME CARGO_HOME=$CARGO_HOME HOME=$HOME"
+          echo "MAKE SYSROOT=$(rustc --print sysroot 2>/dev/null || true)"
+          which rustc cargo rustup || true
           rustup target list --installed || true
           echo "🚀 开始编译，使用 $(nproc) 线程"
           echo "🚀 编译开始时间: $(date +%Y-%m-%d\ %H:%M:%S)"
