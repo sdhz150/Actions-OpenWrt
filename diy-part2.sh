@@ -146,7 +146,6 @@ if [[ "${CACHE_TRADEMARK:-}" != *"AC2100-helloworld"* ]]; then
     set_kconfig "$GENERIC_CFG" "CONFIG_TCP_CONG_BBR3" "y"
     set_kconfig "$GENERIC_CFG" "CONFIG_DEFAULT_CUBIC" "n"
     set_kconfig "$GENERIC_CFG" "CONFIG_DEFAULT_BBR3" "y"
-    set_kconfig "$GENERIC_CFG" "CONFIG_DEFAULT_TCP_CONG" '"bbr3"'
     echo "✅ 已更新 ${GENERIC_CFG} 的 FQ/BBR3 配置"
   fi
 fi
