@@ -438,7 +438,7 @@ jobs:
             /workdir/openwrt/bin/targets/**/*.json
             !/workdir/openwrt/bin/targets/**/packages/**
           tag_name: ${{ env.REPO_BRANCH }}-${{ env.DEVICE_NAME }}-${{ env.BUILD_DATE_DASH }}-${{ github.run_id }}
-          name: ${{ env.BUILD_DATE_DASH }}-openwrt-${{ env.BUILD_DATEHM }}-${{ env.REPO_BRANCH }}-${{ env.DEVICE_NAME }}-${{ env.CACHE_TRADEMARK }}-${{ github.run_id }}
+          name: ${{ env.BUILD_DATE_DASH }}-${{ env.BUILD_DATEHM }}-openwrt-${{ env.REPO_BRANCH }}-${{ env.DEVICE_NAME }}-${{ env.CACHE_TRADEMARK }}-${{ github.run_id }}
           body: |
             ## 📦 OpenWrt  固件编译结果
             - 固件架构: ${{ env.DEVICE_NAME }} (x86_64)
