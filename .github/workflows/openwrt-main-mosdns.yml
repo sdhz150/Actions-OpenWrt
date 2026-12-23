@@ -300,6 +300,8 @@ jobs:
 
           DATE="$(date +%F)"
           echo "BUILD_DATE_DASH=${DATE}" >> "$GITHUB_ENV"
+          DATEHM="$(date +%H-%M)"
+          echo "BUILD_DATEHM=${DATEHM}" >> "$GITHUB_ENV"
           cd "$TARGET_DIR"
 
           # 1) 重命名固件等产物文件，加日期与缓存标识（排除 packages 子目录与 profiles.json）
@@ -404,7 +406,7 @@ jobs:
             /workdir/openwrt/bin/targets/**/*.json
             !/workdir/openwrt/bin/targets/**/packages/**
           tag_name: ${{ env.REPO_BRANCH }}-${{ env.DEVICE_NAME }}-${{ env.BUILD_DATE_DASH }}-${{ github.run_id }}
-          name: ${{ env.REPO_BRANCH }}-${{ env.DEVICE_NAME }}-${{ env.CACHE_TRADEMARK }}-${{ env.BUILD_DATE_DASH }}-${{ github.run_id }}
+          name: ${{ env.BUILD_DATE_DASH }}-${{ env.BUILD_DATEHM }}-openwrt-${{ env.REPO_BRANCH }}-${{ env.DEVICE_NAME }}-${{ env.CACHE_TRADEMARK }}-${{ github.run_id }}
           body: |
             ## 📦 OpenWrt  固件编译结果
             - 固件架构: ${{ env.DEVICE_NAME }} (x86_64)
