@@ -46,6 +46,18 @@ else
   echo "diy-part2: 分支 4 (default) 设置完成"
 fi
 
+# 2. 添加编译日期（仅在成功注入 BUILD_DATE_PREFIX 时改 IMG_PREFIX，避免前导 '-'）
+IMAGE_MK="./include/image.mk"
+if [[ -f "$IMAGE_MK" ]] && ! grep -q "BUILD_DATE_PREFIX" "$IMAGE_MK"; then
+  if grep -q "DTS_DIR:=@\$(LINUX_DIR)" "$IMAGE_MK"; then
+    sed -i "/DTS_DIR:=@\$(LINUX_DIR)/a BUILD_DATE_PREFIX := \$(shell date +%F)" "$IMAGE_MK"
+    sed -i 's/IMG_PREFIX:=/IMG_PREFIX:=\$(BUILD_DATE_PREFIX)-/g' "$IMAGE_MK"
+    echo "diy-part2: 已向 include/image.mk 注入 BUILD_DATE_PREFIX"
+  else
+    echo "diy-part2: 未匹配到 DTS_DIR 锚点，跳过 IMG_PREFIX 日期注入"
+  fi
+fi
+
 # --------------honk----------------
 # 3. honk / Rust / bpf-linker 工具链准备
 if [[ "${CACHE_TRADEMARK:-}" == "dae" ]]; then
