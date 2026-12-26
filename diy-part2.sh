@@ -46,17 +46,32 @@ else
   echo "diy-part2: 分支 4 (default) 设置完成"
 fi
 
-# 2. 添加编译日期（锚定 IMG_PREFIX:=，避免依赖 DTS_DIR 空格写法与前导 '-'）
+# --------------添加编译日期----------------
+# 2. 添加编译日期与 CACHE_TRADEMARK（插在 openwrt-x86-64 后、-generic 前）
 IMAGE_MK="./include/image.mk"
 if [[ -f "$IMAGE_MK" ]] && ! grep -q "BUILD_DATE_PREFIX" "$IMAGE_MK"; then
-  if grep -q '^IMG_PREFIX:=' "$IMAGE_MK"; then
-    sed -i '/^IMG_PREFIX:=/i BUILD_DATE_PREFIX := $(shell date +%F)' "$IMAGE_MK"
-    sed -i 's/^IMG_PREFIX:=/IMG_PREFIX:=$(BUILD_DATE_PREFIX)-/' "$IMAGE_MK"
-    echo "diy-part2: 已向 include/image.mk 注入 BUILD_DATE_PREFIX"
-  else
-    echo "diy-part2: 未匹配到 IMG_PREFIX:=，跳过日期注入"
-  fi
+  VARIANT_TAG="${CACHE_TRADEMARK}"
+  python3 - "$IMAGE_MK" "$VARIANT_TAG" <<'PY'
+import pathlib, sys
+
+path = pathlib.Path(sys.argv[1])
+tag = sys.argv[2]
+text = path.read_text(encoding="utf-8")
+
+old = "IMG_PREFIX:=$(VERSION_DIST_SANITIZED)-$(IMG_PREFIX_VERNUM)$(IMG_PREFIX_VERCODE)$(IMG_PREFIX_EXTRA)$(BOARD)-$(SUBTARGET)"
+if old not in text:
+    raise SystemExit("未匹配到目标 IMG_PREFIX 行")
+
+new = (
+    "BUILD_DATE_PREFIX := $(shell date +%F)\n"
+    f"IMG_PREFIX:=$(BUILD_DATE_PREFIX)-$(VERSION_DIST_SANITIZED)-$(IMG_PREFIX_VERNUM)"
+    f"$(IMG_PREFIX_VERCODE)$(IMG_PREFIX_EXTRA)$(BOARD)-$(SUBTARGET)-{tag}"
+)
+path.write_text(text.replace(old, new, 1), encoding="utf-8")
+PY
+  echo "diy-part2: 已向 include/image.mk 注入 BUILD_DATE_PREFIX 与 ${VARIANT_TAG}"
 fi
+# --------------添加编译日期结束----------------
 
 # --------------honk----------------
 # 3. honk / Rust / bpf-linker 工具链准备
@@ -107,7 +122,7 @@ if [[ "${CACHE_TRADEMARK:-}" == "dae" ]]; then
   )
   export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 fi
-# --------------honk----------------
+# --------------honk结束----------------
 
 # 4. BBR / BBR3 补丁与 sysctl
 set_kconfig() {
