@@ -64,34 +64,33 @@ group {
 }
 
 routing {
-
     # 1. 系统网络与本地基础 DNS 进程无条件直连，防止死循环
-    pname(dnsmasq, systemd-resolved) -> direct(must)
+    pname(NetworkManager, systemd-networkd, systemd-resolved, dnsmasq) -> direct(must)
     dip(224.0.0.0/3, 'ff00::/8') -> direct(must)
 
-    # 2. 强制局域网互访及访问路由器本机走直连（排除 53 端口，保留 dae/honk 对私网 DNS 的接管）
+    # 2. 局域网直连（保留 53 端口给 DNS 接管）
     dip(geoip:private) && !dport(53) -> direct(must)
-    dip(geoip:private) -> direct
 
-    # 3. 海外 DNS 上游走代理，国内上游直连
+    # 3. DNS 上游分流
     dip(1.1.1.1, 8.8.8.8, 9.9.9.9, 149.112.112.112, 1.0.0.1) -> proxy
-    domain(full: dns.google, suffix: cloudflare-dns.com, full: dns.quad9.net, suffix: opendns.com) -> proxy
+    domain(full:dns.google, suffix:cloudflare-dns.com, full:dns.quad9.net, suffix:opendns.com, full:one.one.one.one) -> proxy
     dip(223.5.5.5, 223.6.6.6, 119.29.29.29) -> direct
 
-    # 4. 广告拦截
-    domain(geosite:category-ads-all) -> block
+    # 4. Steam / Valve CDN 直连
+    dip(45.121.184.0/24, 103.10.124.0/23, 103.28.54.0/24, 146.66.152.0/24, 146.66.155.0/24, 153.254.86.0/24, 155.133.224.0/22, 155.133.230.0/24, 155.133.232.0/23, 155.133.234.0/24, 155.133.236.0/22, 155.133.240.0/23, 155.133.244.0/23, 155.133.246.0/24, 155.133.248.0/21, 162.254.192.0/21, 185.25.182.0/23, 190.217.32.0/22, 192.69.96.0/22, 205.196.6.0/24, 208.64.200.0/22, 208.78.164.0/22, 205.185.194.0/24) -> direct
 
-    # 5. 国内特定服务、国内 IP 与国内域名直连
-    domain(suffix: weixin.com, suffix: wechat.com, suffix: qq.com) -> direct
-    domain(suffix: amap.com, suffix: autonavi.com, suffix: gaode.com) -> direct
+    # 5. 国内特定服务、IP 与域名直连 + BT
+   domain(suffix:onetechcloud.com, suffix:weixin.com, suffix:wechat.com, suffix:qq.com) -> direct       
+    domain(suffix:amap.com, suffix:autonavi.com, suffix:gaode.com) -> direct
     domain(geosite:category-ai-cn) -> direct
     dip(geoip:cn) -> direct
     domain(geosite:cn) -> direct
-
-    # BT 流量直连
     dscp(0x4) -> direct
 
-    # 6. 仅允许指定设备的剩余海外流量走代理（确保该设备已关闭“随机 MAC”）
+    # 6. 按需拦截 QUIC（如需保留国内 QUIC，可移至第 7 段之后）
+    # l4proto(udp) && dport(443) -> block
+
+    # 7. 仅允许指定设备的剩余海外流量走代理（确保该设备已关闭“随机 MAC”）
     # sip(192.168.x.x) -> proxy
     mac('11:1a:10:cd:34:11') -> proxy
 
