@@ -17,9 +17,9 @@ default: direct
 domain(domain:mail.qq.com)->direct
 
 domain(geosite:category-scholar-!cn, geosite:category-scholar-cn)->direct
-source(192.168.2.10/24) && domain(geosite:google-scholar)->proxy
-source(192.168.2.10/24) && domain(geosite:geolocation-!cn, geosite:google)->proxy
+source(192.168.2.10) && domain(geosite:google-scholar)->proxy
+source(192.168.2.10) && domain(geosite:geolocation-!cn, geosite:google)->proxy
 domain(geosite:cn)->direct
-source(192.168.2.10/24) && ip(geoip:hk,geoip:mo)->proxy
+source(192.168.2.10) && ip(geoip:hk,geoip:mo)->proxy
 ip(geoip:private, geoip:cn)->direct
-source(192.168.2.10/24)->proxy
+source(192.168.2.10)->proxy
