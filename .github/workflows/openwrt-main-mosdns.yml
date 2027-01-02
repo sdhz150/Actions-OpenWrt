@@ -139,7 +139,7 @@ jobs:
             exit 1
           }
           # 克隆各核心功能插件
-          git_clone_retry https://github.com/sbwml/luci-app-mosdns.git v5 package/mosdns
+          # git_clone_retry https://github.com/sbwml/luci-app-mosdns.git v5 package/mosdns
           git_clone_retry https://github.com/sdhz151/geodata.git main package/geodata
 
           # 移除冲突的官方包
